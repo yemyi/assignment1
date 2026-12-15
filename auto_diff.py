@@ -496,5 +496,34 @@ def gradients(output_node: Node, nodes: list[Node]) -> list[Node]:
     grad_nodes: List[Node]
         A list of gradient nodes, one for each input nodes respectively.
     """
+    topo_order: list[Node] = []
+    visited: set[Node] = set()
 
-    """TODO: Your code here"""
+    def visit(node: Node) -> None:
+        if node in visited:
+            return
+        visited.add(node)
+        for input_node in node.inputs:
+            visit(input_node)
+        topo_order.append(node)
+
+    visit(output_node)
+
+    grad_map: dict[Node, Node] = {output_node: ones_like(output_node)}
+    for node in reversed(topo_order):
+        if node not in grad_map or not node.inputs:
+            continue
+        input_grads = node.op.gradient(node, grad_map[node])
+        for input_node, input_grad in zip(node.inputs, input_grads, strict=True):
+            if input_node in grad_map:
+                grad_map[input_node] = add(grad_map[input_node], input_grad)
+            else:
+                grad_map[input_node] = input_grad
+
+    result: list[Node] = []
+    for node in nodes:
+        if node in grad_map:
+            result.append(grad_map[node])
+        else:
+            result.append(zeros_like(node))
+    return result
