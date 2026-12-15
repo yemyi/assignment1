@@ -424,7 +424,25 @@ class Evaluator:
         eval_values: List[np.ndarray]
             The list of values for nodes in `eval_nodes` field.
         """
-        """TODO: Your code here"""
+        node_values: dict[Node, np.ndarray] = {}
+
+        def visit(node: Node) -> None:
+            if node in node_values:
+                return
+            if not node.inputs:
+                if node not in input_values:
+                    raise ValueError(f"Input value of node {node} is not provided.")
+                node_values[node] = input_values[node]
+                return
+            for input_node in node.inputs:
+                visit(input_node)
+            node_values[node] = node.op.compute(
+                node, [node_values[input_node] for input_node in node.inputs]
+            )
+
+        for eval_node in self.eval_nodes:
+            visit(eval_node)
+        return [node_values[node] for node in self.eval_nodes]
 
 
 def gradients(output_node: Node, nodes: list[Node]) -> list[Node]:
