@@ -378,6 +378,82 @@ class TransposeOp(Op):
         return [transpose(output_grad)]
 
 
+class SumOp(Op):
+    """Op to sum a node along the given axis."""
+
+    def __call__(
+        self, node_A: Node, axis: int | None = None, keepdims: bool = False
+    ) -> Node:
+        return Node(
+            inputs=[node_A],
+            op=self,
+            attrs={"axis": axis, "keepdims": keepdims},
+            name=f"Sum({node_A.name}, axis={axis}, keepdims={keepdims})",
+        )
+
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
+        """Return the sum of the input value along the given axis."""
+        assert len(input_values) == 1
+        return np.sum(
+            input_values[0],
+            axis=node.attrs["axis"],
+            keepdims=node.attrs["keepdims"],
+        )
+
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of sum node, return partial adjoint to the input."""
+        axis = node.attrs["axis"]
+        keepdims = node.attrs["keepdims"]
+        grad = output_grad
+        if not keepdims and axis is not None:
+            grad = expand_dims(grad, axis)
+        return [mul(grad, ones_like(node.inputs[0]))]
+
+
+class ExpandDimsOp(Op):
+    """Op to insert a new axis into a node."""
+
+    def __call__(self, node_A: Node, axis: int) -> Node:
+        return Node(
+            inputs=[node_A],
+            op=self,
+            attrs={"axis": axis},
+            name=f"ExpandDims({node_A.name}, axis={axis})",
+        )
+
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
+        """Return the input value with a new axis inserted at the given position."""
+        assert len(input_values) == 1
+        return np.expand_dims(input_values[0], axis=node.attrs["axis"])
+
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of expand_dims node, return partial adjoint to the input."""
+        return [sum_op(output_grad, axis=node.attrs["axis"], keepdims=False)]
+
+
+class BroadcastToOp(Op):
+    """Op to broadcast a node to the shape of another node."""
+
+    def __call__(self, node_A: Node, node_target: Node) -> Node:
+        return Node(
+            inputs=[node_A, node_target],
+            op=self,
+            name=f"BroadcastTo({node_A.name}, {node_target.name})",
+        )
+
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
+        """Return the first input broadcast to the shape of the second input."""
+        assert len(input_values) == 2
+        return np.broadcast_to(input_values[0], np.shape(input_values[1]))
+
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of broadcast node, return partial adjoints to the inputs."""
+        return [
+            sum_op(output_grad, axis=0, keepdims=False),
+            zeros_like(node.inputs[1]),
+        ]
+
+
 class ZerosLikeOp(Op):
     """Zeros-like op that returns an all-zero array with the same shape as the input."""
 
@@ -420,6 +496,9 @@ mul_by_const = MulByConstOp()
 div_by_const = DivByConstOp()
 matmul = MatMulOp()
 transpose = TransposeOp()
+sum_op = SumOp()
+expand_dims = ExpandDimsOp()
+broadcast_to = BroadcastToOp()
 zeros_like = ZerosLikeOp()
 ones_like = OnesLikeOp()
 
