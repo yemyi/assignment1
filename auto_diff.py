@@ -208,7 +208,8 @@ class MulOp(Op):
 
     def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise multiplication of input values."""
-        """TODO: Your code here"""
+        assert len(input_values) == 2
+        return input_values[0] * input_values[1]
 
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of multiplication node, return partial adjoint to each
@@ -230,7 +231,8 @@ class MulByConstOp(Op):
     def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise multiplication of the input value and the
         constant."""
-        """TODO: Your code here"""
+        assert len(input_values) == 1
+        return input_values[0] * node.constant
 
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of multiplication node, return partial adjoint to the
@@ -250,7 +252,8 @@ class DivOp(Op):
 
     def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise division of input values."""
-        """TODO: Your code here"""
+        assert len(input_values) == 2
+        return input_values[0] / input_values[1]
 
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of division node, return partial adjoint to each input."""
@@ -270,7 +273,8 @@ class DivByConstOp(Op):
 
     def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise division of the input value and the constant."""
-        """TODO: Your code here"""
+        assert len(input_values) == 1
+        return input_values[0] / node.constant
 
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of division node, return partial adjoint to the input."""
@@ -320,7 +324,13 @@ class MatMulOp(Op):
         That being said, the test cases guarantee that input values are
         always 2d numpy.ndarray.
         """
-        """TODO: Your code here"""
+        assert len(input_values) == 2
+        A_val, B_val = input_values
+        if node.attrs["trans_A"]:
+            A_val = A_val.T
+        if node.attrs["trans_B"]:
+            B_val = B_val.T
+        return A_val @ B_val
 
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of matmul node, return partial adjoint to each input.
