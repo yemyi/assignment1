@@ -1,5 +1,3 @@
-from typing import List
-
 import numpy as np
 import pytest
 
@@ -7,7 +5,7 @@ import auto_diff as ad
 
 
 def check_compute_output(
-    node: ad.Node, input_values: List[np.ndarray], expected_output: np.ndarray
+    node: ad.Node, input_values: list[np.ndarray], expected_output: np.ndarray
 ) -> None:
     output = node.op.compute(node, input_values)
     np.testing.assert_allclose(actual=output, desired=expected_output)

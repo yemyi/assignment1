@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 
 import numpy as np
 
@@ -22,17 +22,21 @@ class Node:
         Name of the node for debugging purposes.
     """
 
-    inputs: List["Node"]
+    inputs: list["Node"]
     op: "Op"
-    attrs: Dict[str, Any]
+    attrs: dict[str, Any]
     name: str
 
     def __init__(
-        self, inputs: List["Node"], op: "Op", attrs: Dict[str, Any] = {}, name: str = ""
+        self,
+        inputs: list["Node"],
+        op: "Op",
+        attrs: dict[str, Any] | None = None,
+        name: str = "",
     ) -> None:
         self.inputs = inputs
         self.op = op
-        self.attrs = attrs
+        self.attrs = {} if attrs is None else attrs
         self.name = name
 
     def __add__(self, other):
@@ -97,7 +101,7 @@ class Op:
         """
         raise NotImplementedError
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Compute the output value of the given node with its input
         node values given.
 
@@ -116,7 +120,7 @@ class Op:
         """
         raise NotImplementedError
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given a node and its output gradient node, compute partial
         adjoints with regards to each input node.
 
@@ -142,12 +146,12 @@ class PlaceholderOp(Op):
     def __call__(self, name: str) -> Node:
         return Node(inputs=[], op=self, name=name)
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         raise RuntimeError(
             "Placeholder nodes have no inputs, and there values cannot be computed."
         )
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         raise RuntimeError("Placeholder nodes have no inputs.")
 
 
@@ -161,12 +165,12 @@ class AddOp(Op):
             name=f"({node_A.name}+{node_B.name})",
         )
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise addition of input values."""
         assert len(input_values) == 2
         return input_values[0] + input_values[1]
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of add node, return partial adjoint to each input."""
         return [output_grad, output_grad]
 
@@ -182,12 +186,12 @@ class AddByConstOp(Op):
             name=f"({node_A.name}+{const_val})",
         )
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise addition of the input value and the constant."""
         assert len(input_values) == 1
         return input_values[0] + node.constant
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of add node, return partial adjoint to the input."""
         return [output_grad]
 
@@ -202,12 +206,13 @@ class MulOp(Op):
             name=f"({node_A.name}*{node_B.name})",
         )
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise multiplication of input values."""
         """TODO: Your code here"""
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
-        """Given gradient of multiplication node, return partial adjoint to each input."""
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of multiplication node, return partial adjoint to each
+        input."""
         """TODO: Your code here"""
 
 
@@ -222,12 +227,14 @@ class MulByConstOp(Op):
             name=f"({node_A.name}*{const_val})",
         )
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
-        """Return the element-wise multiplication of the input value and the constant."""
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
+        """Return the element-wise multiplication of the input value and the
+        constant."""
         """TODO: Your code here"""
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
-        """Given gradient of multiplication node, return partial adjoint to the input."""
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of multiplication node, return partial adjoint to the
+        input."""
         """TODO: Your code here"""
 
 
@@ -241,11 +248,11 @@ class DivOp(Op):
             name=f"({node_A.name}/{node_B.name})",
         )
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise division of input values."""
         """TODO: Your code here"""
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of division node, return partial adjoint to each input."""
         """TODO: Your code here"""
 
@@ -261,11 +268,11 @@ class DivByConstOp(Op):
             name=f"({node_A.name}/{const_val})",
         )
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the element-wise division of the input value and the constant."""
         """TODO: Your code here"""
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of division node, return partial adjoint to the input."""
         """TODO: Your code here"""
 
@@ -298,10 +305,13 @@ class MatMulOp(Op):
             inputs=[node_A, node_B],
             op=self,
             attrs={"trans_A": trans_A, "trans_B": trans_B},
-            name=f"({node_A.name + ('.T' if trans_A else '')}@{node_B.name + ('.T' if trans_B else '')})",
+            name=(
+                f"({node_A.name + ('.T' if trans_A else '')}@"
+                f"{node_B.name + ('.T' if trans_B else '')})"
+            ),
         )
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return the matrix multiplication result of input values.
 
         Note
@@ -312,7 +322,7 @@ class MatMulOp(Op):
         """
         """TODO: Your code here"""
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of matmul node, return partial adjoint to each input.
 
         Note
@@ -332,12 +342,12 @@ class ZerosLikeOp(Op):
     def __call__(self, node_A: Node) -> Node:
         return Node(inputs=[node_A], op=self, name=f"ZerosLike({node_A.name})")
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return an all-zero tensor with the same shape as input."""
         assert len(input_values) == 1
         return np.zeros(input_values[0].shape)
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         return [zeros_like(node.inputs[0])]
 
 
@@ -347,17 +357,18 @@ class OnesLikeOp(Op):
     def __call__(self, node_A: Node) -> Node:
         return Node(inputs=[node_A], op=self, name=f"OnesLike({node_A.name})")
 
-    def compute(self, node: Node, input_values: List[np.ndarray]) -> np.ndarray:
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
         """Return an all-one tensor with the same shape as input."""
         assert len(input_values) == 1
         return np.ones(input_values[0].shape)
 
-    def gradient(self, node: Node, output_grad: Node) -> List[Node]:
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         return [zeros_like(node.inputs[0])]
 
 
 # Create global instances of ops.
-# Your implementation should just use these instances, rather than creating new instances.
+# Your implementation should just use these instances, rather than creating new
+# instances.
 placeholder = PlaceholderOp()
 add = AddOp()
 mul = MulOp()
@@ -373,10 +384,11 @@ ones_like = OnesLikeOp()
 class Evaluator:
     """The node evaluator that computes the values of nodes in a computational graph."""
 
-    eval_nodes: List[Node]
+    eval_nodes: list[Node]
 
-    def __init__(self, eval_nodes: List[Node]) -> None:
-        """Constructor, which takes the list of nodes to evaluate in the computational graph.
+    def __init__(self, eval_nodes: list[Node]) -> None:
+        """Constructor, which takes the list of nodes to evaluate in the
+        computational graph.
 
         Parameters
         ----------
@@ -385,7 +397,7 @@ class Evaluator:
         """
         self.eval_nodes = eval_nodes
 
-    def run(self, input_values: Dict[Node, np.ndarray]) -> List[np.ndarray]:
+    def run(self, input_values: dict[Node, np.ndarray]) -> list[np.ndarray]:
         """Computes values of nodes in `eval_nodes` field with
         the computational graph input values given by the `input_values` dict.
 
@@ -405,7 +417,7 @@ class Evaluator:
         """TODO: Your code here"""
 
 
-def gradients(output_node: Node, nodes: List[Node]) -> List[Node]:
+def gradients(output_node: Node, nodes: list[Node]) -> list[Node]:
     """Construct the backward computational graph, which takes gradient
     of given output node with respect to each node in input list.
     Return the list of gradient nodes, one for each node in the input list.

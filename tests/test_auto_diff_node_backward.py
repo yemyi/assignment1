@@ -1,5 +1,3 @@
-from typing import Dict, List
-
 import numpy as np
 import pytest
 
@@ -8,12 +6,12 @@ import auto_diff as ad
 
 def check_evaluator_output(
     evaluator: ad.Evaluator,
-    input_values: Dict[ad.Node, np.ndarray],
-    expected_outputs: List[np.ndarray],
+    input_values: dict[ad.Node, np.ndarray],
+    expected_outputs: list[np.ndarray],
 ) -> None:
     output_values = evaluator.run(input_values)
     assert len(output_values) == len(expected_outputs)
-    for output_val, expected_val in zip(output_values, expected_outputs):
+    for output_val, expected_val in zip(output_values, expected_outputs, strict=True):
         print(repr(output_val))
         np.testing.assert_allclose(actual=output_val, desired=expected_val)
 

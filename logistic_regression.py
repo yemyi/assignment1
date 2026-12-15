@@ -1,5 +1,5 @@
 import functools
-from typing import Callable, Tuple
+from collections.abc import Callable
 
 import numpy as np
 from sklearn.datasets import load_digits
@@ -69,7 +69,7 @@ def softmax_loss(Z: ad.Node, y_one_hot: ad.Node, batch_size: int) -> ad.Node:
 def sgd_epoch(
     f_run_model: Callable[
         [np.ndarray, np.ndarray, np.ndarray, np.ndarray],
-        Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+        tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
     ],
     X: np.ndarray,
     y: np.ndarray,
@@ -77,7 +77,7 @@ def sgd_epoch(
     b: np.ndarray,
     batch_size: int,
     lr: float,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Run an epoch of SGD for the logistic regression model
     on training data with regard to the given mini-batch size
     and learning rate.
