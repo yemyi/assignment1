@@ -65,7 +65,11 @@ def softmax_loss(Z: ad.Node, y_one_hot: ad.Node, batch_size: int) -> ad.Node:
     softmax loss function usually does not take the batch size as input.
     Try to think about why our softmax loss may need the batch size.
     """
-    """TODO: Your code here"""
+    log_sum_exp = ad.log(ad.sum_op(ad.exp(Z), axis=1, keepdims=True))
+    target_logits = ad.sum_op(ad.mul(Z, y_one_hot), axis=1, keepdims=True)
+    per_sample_loss = ad.add(log_sum_exp, ad.mul_by_const(target_logits, -1))
+    total_loss = ad.sum_op(per_sample_loss, axis=None, keepdims=False)
+    return ad.div_by_const(total_loss, batch_size)
 
 
 def sgd_epoch(

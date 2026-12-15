@@ -454,6 +454,38 @@ class BroadcastToOp(Op):
         ]
 
 
+class ExpOp(Op):
+    """Op to compute the element-wise exponential of a node."""
+
+    def __call__(self, node_A: Node) -> Node:
+        return Node(inputs=[node_A], op=self, name=f"Exp({node_A.name})")
+
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
+        """Return the element-wise exponential of the input value."""
+        assert len(input_values) == 1
+        return np.exp(input_values[0])
+
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of exp node, return partial adjoint to the input."""
+        return [mul(output_grad, node)]
+
+
+class LogOp(Op):
+    """Op to compute the element-wise natural logarithm of a node."""
+
+    def __call__(self, node_A: Node) -> Node:
+        return Node(inputs=[node_A], op=self, name=f"Log({node_A.name})")
+
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
+        """Return the element-wise natural logarithm of the input value."""
+        assert len(input_values) == 1
+        return np.log(input_values[0])
+
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of log node, return partial adjoint to the input."""
+        return [div(output_grad, node.inputs[0])]
+
+
 class ZerosLikeOp(Op):
     """Zeros-like op that returns an all-zero array with the same shape as the input."""
 
@@ -499,6 +531,8 @@ transpose = TransposeOp()
 sum_op = SumOp()
 expand_dims = ExpandDimsOp()
 broadcast_to = BroadcastToOp()
+exp = ExpOp()
+log = LogOp()
 zeros_like = ZerosLikeOp()
 ones_like = OnesLikeOp()
 
