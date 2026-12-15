@@ -130,7 +130,23 @@ def sgd_epoch(
     loss: np.ndarray
         The average training loss of this epoch.
     """
-    """TODO: Your code here"""
+    num_batches = X.shape[0] // batch_size
+    if num_batches == 0:
+        return W, b, np.asarray(0.0)
+
+    num_classes = W.shape[1]
+    total_loss = 0.0
+    for batch_index in range(num_batches):
+        start = batch_index * batch_size
+        end = start + batch_size
+        X_batch = X[start:end]
+        y_batch = np.eye(num_classes)[y[start:end]]
+        _, loss_val, grad_W, grad_b = f_run_model(X_batch, y_batch, W, b)
+        W = W - lr * grad_W
+        b = b - lr * grad_b
+        total_loss += float(loss_val)
+
+    return W, b, np.asarray(total_loss / num_batches)
 
 
 def train_model():
