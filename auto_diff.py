@@ -214,7 +214,8 @@ class MulOp(Op):
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of multiplication node, return partial adjoint to each
         input."""
-        """TODO: Your code here"""
+        assert len(node.inputs) == 2
+        return [mul(output_grad, node.inputs[1]), mul(output_grad, node.inputs[0])]
 
 
 class MulByConstOp(Op):
@@ -237,7 +238,7 @@ class MulByConstOp(Op):
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of multiplication node, return partial adjoint to the
         input."""
-        """TODO: Your code here"""
+        return [mul_by_const(output_grad, node.constant)]
 
 
 class DivOp(Op):
@@ -257,7 +258,12 @@ class DivOp(Op):
 
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of division node, return partial adjoint to each input."""
-        """TODO: Your code here"""
+        assert len(node.inputs) == 2
+        x1, x2 = node.inputs
+        return [
+            div(output_grad, x2),
+            div(mul_by_const(mul(output_grad, x1), -1), mul(x2, x2)),
+        ]
 
 
 class DivByConstOp(Op):
@@ -278,7 +284,7 @@ class DivByConstOp(Op):
 
     def gradient(self, node: Node, output_grad: Node) -> list[Node]:
         """Given gradient of division node, return partial adjoint to the input."""
-        """TODO: Your code here"""
+        return [div_by_const(output_grad, node.constant)]
 
 
 class MatMulOp(Op):
@@ -343,7 +349,33 @@ class MatMulOp(Op):
         2d matrices, or multi-dim tensors.
         - You may want to look up some materials for the gradients of matmul.
         """
-        """TODO: Your code here"""
+        assert len(node.inputs) == 2
+        A, B = node.inputs
+        trans_A = node.attrs["trans_A"]
+        trans_B = node.attrs["trans_B"]
+        grad_A = matmul(output_grad, B, trans_B=not trans_B)
+        if trans_A:
+            grad_A = transpose(grad_A)
+        grad_B = matmul(A, output_grad, trans_A=not trans_A)
+        if trans_B:
+            grad_B = transpose(grad_B)
+        return [grad_A, grad_B]
+
+
+class TransposeOp(Op):
+    """Op to transpose a matrix node."""
+
+    def __call__(self, node_A: Node) -> Node:
+        return Node(inputs=[node_A], op=self, name=f"{node_A.name}.T")
+
+    def compute(self, node: Node, input_values: list[np.ndarray]) -> np.ndarray:
+        """Return the transpose of the input value."""
+        assert len(input_values) == 1
+        return input_values[0].T
+
+    def gradient(self, node: Node, output_grad: Node) -> list[Node]:
+        """Given gradient of transpose node, return partial adjoint to the input."""
+        return [transpose(output_grad)]
 
 
 class ZerosLikeOp(Op):
@@ -387,6 +419,7 @@ add_by_const = AddByConstOp()
 mul_by_const = MulByConstOp()
 div_by_const = DivByConstOp()
 matmul = MatMulOp()
+transpose = TransposeOp()
 zeros_like = ZerosLikeOp()
 ones_like = OnesLikeOp()
 
